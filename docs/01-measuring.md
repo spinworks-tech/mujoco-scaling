@@ -31,7 +31,8 @@ for every 20 ms control step.
 A speed-up only counts if falls and tracking match the reference. Two examples of why "it didn't fall" is not
 enough:
 
-- Rounding a Go1's observations too coarsely kept every robot upright, but they ran at **7.3 m/s instead of 5**:
+- Rounding a Go1's observations too coarsely kept every robot upright, but they covered **7.3 m in 10 s instead of 5.1 m**
+  (43% too fast):
   the velocity feedback rounded to zero and the policy kept pushing.
 - A crowd simulation can "succeed" because the physics engine reset itself halfway through (see
   [Pitfalls](07-pitfalls.md)).
