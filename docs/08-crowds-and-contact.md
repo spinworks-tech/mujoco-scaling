@@ -67,7 +67,7 @@ every 4 substeps, G1 every 2). 64 robots, 20 s, fallen:
 </p>
 
 32 dogs (blue) and 32 humanoids walk to the same spot; fallen robots turn red. 9 humanoids fall, 1 dog.
-([Full-quality MP4](../../../releases/download/media-v1/mixed_pileup_x.mp4).)
+([Full-quality MP4](https://github.com/spinworks-tech/mujoco-scaling/releases/download/media-v1/mixed_pileup_x.mp4).)
 
 | Scene | Contact options | Converging | Random directions |
 |---|---|---|---|
