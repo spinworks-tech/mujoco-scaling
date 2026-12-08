@@ -62,6 +62,13 @@ distinct pairs. If you shard the scene, re-partition by position every second to
 Go1 quadrupeds and G1 humanoids can share one scene, each fleet with its own policy at its own control rate (Go1
 every 4 substeps, G1 every 2). 64 robots, 20 s, fallen:
 
+<p align="center">
+  <img src="../media/mixed_pileup.webp" alt="32 robot dogs and 32 humanoids converge; 9 humanoids and 1 dog fall" width="100%">
+</p>
+
+32 dogs (blue) and 32 humanoids walk to the same spot; fallen robots turn red. 9 humanoids fall, 1 dog.
+([Full-quality MP4](../../../releases/download/media-v1/mixed_pileup_x.mp4).)
+
 | Scene | Contact options | Converging | Random directions |
 |---|---|---|---|
 | 64 G1 | G1's own | 3 / 64 | 1 / 64 |
