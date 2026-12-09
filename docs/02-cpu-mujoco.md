@@ -152,7 +152,7 @@ The pip wheel targets plain AVX (no AVX2, no FMA). We rebuilt MuJoCo 4.0.1 from 
   fuses multiply-adds in ISO C mode; the FMA instructions it did emit are all in the C++ model compiler. The hot
   loops (`mju_dot`, the Cholesky solves) are hand-written AVX intrinsics, identical in every build.
 - **Forcing FMA buys 1–2%** and changes every trajectory, so recorded results stop reproducing bit for bit.
-- **The compiler matters more than the instruction set**: every gcc build was 5–21% slower than the wheel (which
+- **The compiler matters more than the instruction set**: every gcc build was 4–21% slower than the wheel (which
   is built with clang). The CPU step is not limited by floating-point width, so the 18–26× GPU lead for batched
   training is a data-layout gap, not an instruction gap.
 
