@@ -153,6 +153,35 @@ between. Near robots were untouched, far robots lost 7–9% tracking accuracy, a
 because physics is ~75% of the step. bf16 alone gave more for free. Policy LOD only pays when the policy dominates
 (big trackers on the CPU).
 
+## OpenVINO instead of ONNX Runtime on the CPU: no
+
+Intel's OpenVINO is the route to Intel NPUs (the AI units in Core Ultra chips), so we ran every policy through it on
+our 4-core desktop CPU first: OpenVINO 2026.5 vs ONNX Runtime 1.23, both fp32, same ONNX files. Outputs agree to
+1e-5 (SONIC's encoder bit for bit: it emits discrete motion tokens). Speed, per synchronous call:
+
+![OpenVINO vs ONNX Runtime](../figures/openvino_vs_ort.png)
+
+| Network | Batch 1 | Batch 256 |
+|---|---|---|
+| Velocity MLP (0.2M) | 0.04 → 0.10 ms (0.4×) | 0.60 → 0.45 ms (**1.3×**) |
+| SONIC encoder | 2.0 → 2.0 ms (1.0×) | 23.0 → 26.8 ms (0.86×) |
+| SONIC decoder | 1.5 → 1.6 ms (0.97×) | 15.7 → 22.2 ms (0.71×) |
+
+In the loop (CPU physics), SONIC crowds lose 4% (16 robots) to 11% (64) of their real-time factor; the velocity
+crowd is unchanged, because its policy is under 1 ms of an 11 ms step. Tuning didn't help: we swept the
+THROUGHPUT hint, thread and stream counts, CPU pinning, denormal flushing, TBB's partitioner and a zero-copy call
+path. Default LATENCY mode was already the best; THROUGHPUT and 2 threads were 2× slower. OpenVINO also adds a fixed
+~0.1 ms per call, which dominates tiny networks at batch 1.
+
+Two practical notes:
+- Compile one model per batch size (`model.reshape` before `compile_model`): NPUs only take static shapes, and the
+  same code then runs unchanged on `device="NPU"`.
+- Benchmarking with random inputs can crash a model that turns an observation slot into an index (SONIC's encoder
+  does, through a ScatterND): use bounded inputs or recorded observations.
+
+The point of OpenVINO is the NPU, not the CPU: there it would run the policy while the CPU does physics. That needs
+a Core Ultra machine; on a desktop CPU, keep ONNX Runtime.
+
 ## Verdict
 
 | | Keep? |
@@ -168,5 +197,6 @@ because physics is ~75% of the step. bf16 alone gave more for free. Policy LOD o
 | int8 | only without a GPU, and it costs falls |
 | Action cache | synchronised crowds on the CPU only |
 | Policy LOD | only when the policy dominates the step |
+| OpenVINO on the CPU | no (0.7–1.3× ONNX Runtime); keep it for Intel NPUs |
 
 [Next: Scaling to thousands →](05-scaling.md)

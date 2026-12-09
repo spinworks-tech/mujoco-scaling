@@ -83,7 +83,7 @@ The short version of everything in [docs/](docs/). Each links to the measurement
 | 1 | [Measuring](docs/01-measuring.md) | Real-time factor, fidelity metrics, negative controls, a benchmark harness that can't crash the machine |
 | 2 | [CPU MuJoCo](docs/02-cpu-mujoco.md) | Collision LOD, the hidden thread pool, ONNX Runtime thread contention, CPU vs GPU crossover, ray casts, compiler flags |
 | 3 | [MuJoCo Warp](docs/03-mujoco-warp.md) | Solvers, iterations, contact buffers, the N² memory wall, sharded worlds, re-tiling, timesteps |
-| 4 | [Policy inference](docs/04-policy-inference.md) | GPU loop, IO binding on Warp's stream, precision, caching, encoder rate, latency tolerance |
+| 4 | [Policy inference](docs/04-policy-inference.md) | GPU loop, IO binding on Warp's stream, precision, caching, encoder rate, latency tolerance, OpenVINO |
 | 5 | [Scaling to thousands](docs/05-scaling.md) | The whole journey from 0.03× to 4.95×, memory, start-up time, batched RL throughput |
 | 6 | [Engines compared](docs/06-engines-compared.md) | MuJoCo CPU, MuJoCo Warp, MJX and NablaEngine on the same harness |
 | 7 | [Pitfalls](docs/07-pitfalls.md) | Every trap that cost us real time, and how to avoid it |
@@ -100,7 +100,7 @@ The short version of everything in [docs/](docs/). Each links to the measurement
 | GPU | NVIDIA RTX 4060 Ti, 16 GB |
 | CPU / RAM | 4 cores, 16 GB |
 | Physics | MuJoCo 4.0.1, MuJoCo Warp 4.0.1 (warp-lang 1.17), MJX 3.17, NablaEngine |
-| Inference | ONNX Runtime 1.23 (CPU) / 1.24.4 (CUDA), PyTorch 2.10, JAX 0.12 |
+| Inference | ONNX Runtime 1.23 (CPU) / 1.24.4 (CUDA), OpenVINO 2026.5 (CPU), PyTorch 2.10, JAX 0.12 |
 | Robots | Unitree G1 (29 DoF) and Go1 from [mjlab](https://github.com/mujocolab/mjlab) |
 | Policies | mjlab velocity MLPs (0.2M), [NablaMimic](https://github.com/sailab-ai/NablaMimic) (9.1M, trained by us, [checkpoint](https://huggingface.co/robomotic/nablamimic-g1-lafan1)), [SONIC](https://huggingface.co/nvidia/GEAR-SONIC) (22.5M), [PartyMimic](https://github.com/Roboparty/PartyMimic) (9.2M) |
 | Motions | LAFAN1 retargeted to the G1 (40 clips: walk, run, dance, jump, fight, fall and get up) |
