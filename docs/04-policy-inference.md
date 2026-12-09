@@ -197,6 +197,6 @@ a Core Ultra machine; on a desktop CPU, keep ONNX Runtime.
 | int8 | only without a GPU, and it costs falls |
 | Action cache | synchronised crowds on the CPU only |
 | Policy LOD | only when the policy dominates the step |
-| OpenVINO on the CPU | no (0.7–1.3× ONNX Runtime); keep it for Intel NPUs |
+| OpenVINO on the CPU | no (0.4–1.3× ONNX Runtime); keep it for Intel NPUs |
 
 [Next: Scaling to thousands →](05-scaling.md)
