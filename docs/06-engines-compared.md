@@ -29,7 +29,8 @@ motion clip *i* mod 40, 500 control steps, fp32 matmuls, one robot per world.
   ground.
 - **MJX is 80–88× slower than NablaEngine and 34–40× slower than MuJoCo Warp** for these scenes. It evaluates all
   502 contact pairs densely every substep and needs 2–10 minutes of XLA compilation per batch size. Not a
-  contender for crowds of humanoids.
+  contender for crowds of humanoids. On JAX's CPU backend it's worse: 20–60× slower than MuJoCo's threaded
+  `rollout` on the same chip.
 - **The harness isn't the bottleneck.** Our own PyTorch loop on MuJoCo Warp (2.82×) beat the JAX harness on the
   same engine (2.03×), so NablaEngine's lead comes from the engine.
 
@@ -42,7 +43,7 @@ Run the same 1,024-humanoid crowd twice on MuJoCo Warp and compare every robot's
 | NablaEngine | **yes**, every run | 0 |
 | MuJoCo Warp, Newton, 1 robot per world | no, from the first frame | 572 of 1,024 |
 | MuJoCo Warp, CG, 32 per world (robots touching) | no | 1,024 of 1,024 |
-| CPU MuJoCo | yes, by design (not part of this test) | – |
+| CPU MuJoCo | yes, on the same CPU vendor and thread count ([below](#determinism-across-cpus)) | – |
 
 The statistics don't change (0.054 rad joint error and 34 terminations in both runs); individual robots do. That's
 why one crowd can run cleanly once and explode the next time with identical settings.
@@ -67,6 +68,24 @@ MuJoCo Warp 4.0.1 has a `Model.opt.deterministic` bitmask, but it doesn't help y
 Bit 1 (sorting contacts) is an empty stub in this release, so contact order, and everything downstream, still
 varies. **For reproducible crowds today, use CPU MuJoCo or NablaEngine.** Revisit when MuJoCo Warp implements the
 contact sort.
+
+### Determinism across CPUs
+
+CPU MuJoCo is repeatable on one machine, but not across all machines. We ran one 64-humanoid crowd (CPU physics,
+ONNX Runtime policy, 20 s) on five AWS CPUs and compared every frame with the Ice Lake run:
+
+| vs Intel Ice Lake | Bitwise identical? | Robots > 1 mm apart | Falls |
+|---|---|---|---|
+| Intel Sapphire Rapids, Granite Rapids (same 8 vCPUs) | **yes**, end to end | 0 of 64 | 0 vs 0 |
+| AMD Zen 4 | no, from the first frame | 62 of 64 | 0 vs 0 |
+| Graviton4 (ARM) | no, from the first frame | 63 of 64 | **10** vs 0 |
+| Sapphire Rapids, 32 vCPUs | no, from the first frame | 61 of 64 | 0 vs 0 |
+
+- Three Intel generations agree bit for bit. AMD and ARM differ from the first frame, so the cause is in the
+  math kernels, not accumulated drift, and on ARM it changes the outcome (10 falls instead of 0).
+- The same Intel chip with more threads also differs: ONNX Runtime's sums are split differently.
+- **Rule: CPU results reproduce bit for bit only on the same CPU vendor with the same thread count.** Compare
+  across machines with a tolerance, and rerun fall-count checks on each new CPU.
 
 ## Which engine when
 

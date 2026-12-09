@@ -158,4 +158,30 @@ The pip wheel targets plain AVX (no AVX2, no FMA). We rebuilt MuJoCo 4.0.1 from 
 
 If you do rebuild, see the [libc++ pitfall](07-pitfalls.md#a-self-built-libmujoco-crashes-in-mjspec).
 
+## Which CPU to rent: count real cores
+
+The same G1 `rollout` benchmark (256 environments, physics + ONNX Runtime policy) on AWS spot instances, December 2026:
+
+| Instance (8 vCPUs, ~$0.12–0.16/h spot) | CPU | 1 thread | 4 threads | 8 threads |
+|---|---|---|---|---|
+| Our desktop (4 cores) | Kaby Lake, AVX2 | 5.8k | 17.5k | – |
+| c6i.2xlarge | Intel Ice Lake, 4 cores + SMT | 6.8k | 22.4k | 24.3k |
+| c7i.2xlarge | Intel Sapphire Rapids, 4 cores + SMT | 7.3k | 23.7k | 29.0k |
+| c8i.2xlarge | Intel Granite Rapids, 4 cores + SMT | **9.0k** | **30.7k** | 38.5k |
+| c7a.2xlarge | AMD Zen 4, 8 cores | 8.3k | 29.4k | **51.8k** |
+| c8g.2xlarge | Graviton4 (ARM), 8 cores | 6.5k | 22.2k | 38.8k |
+
+![G1 rollout throughput by CPU](../figures/isa_throughput.png)
+
+- **An Intel 8-vCPU instance is 4 cores with hyperthreading; AMD and ARM give you 8 real cores.** Per core,
+  Granite Rapids is fastest (1.75× our desktop); per rented dollar, Zen 4 wins.
+- **A big CPU doesn't catch a mid-range GPU.** 16 Sapphire Rapids cores (c7i.8xlarge) reach 76k robot-steps/s,
+  9× one core; hyperthreads add ≤ 3% more. That's 1/6 of an RTX 4060 Ti on MuJoCo Warp (454k): matching it would
+  take ~96 cores, about $8.6/h on demand.
+- **MJX on JAX's CPU backend is not an alternative**: 0.4–1.2k robot-steps/s on the same chips, 20–60× below
+  threaded `rollout`.
+- **One big scene doesn't get faster with cores**: a 64-humanoid crowd in one `mj_step` runs at 1.0–1.4× real time on
+  every instance.
+- Changing CPU vendor or thread count changes trajectories: see [Determinism across CPUs](06-engines-compared.md#determinism-across-cpus).
+
 [Next: MuJoCo Warp →](03-mujoco-warp.md)

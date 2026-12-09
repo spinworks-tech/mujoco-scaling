@@ -153,7 +153,7 @@ between. Near robots were untouched, far robots lost 7–9% tracking accuracy, a
 because physics is ~75% of the step. bf16 alone gave more for free. Policy LOD only pays when the policy dominates
 (big trackers on the CPU).
 
-## OpenVINO instead of ONNX Runtime on the CPU: no
+## OpenVINO instead of ONNX Runtime on the CPU: only on chips with bf16
 
 Intel's OpenVINO is the route to Intel NPUs (the AI units in Core Ultra chips), so we ran every policy through it on
 our 4-core desktop CPU first: OpenVINO 2026.5 vs ONNX Runtime 1.23, both fp32, same ONNX files. Outputs agree to
@@ -179,8 +179,28 @@ Two practical notes:
 - Benchmarking with random inputs can crash a model that turns an observation slot into an index (SONIC's encoder
   does, through a ScatterND): use bounded inputs or recorded observations.
 
-The point of OpenVINO is the NPU, not the CPU: there it would run the policy while the CPU does physics. That needs
-a Core Ultra machine; on a desktop CPU, keep ONNX Runtime.
+### On server CPUs the verdict flips
+
+The same benchmark on five AWS CPUs (8 vCPUs each, batch 256, OpenVINO's speed-up over fp32 ONNX Runtime per call):
+
+| Network | Ice Lake | Sapphire Rapids | Granite Rapids | AMD Zen 4 | Graviton4 (ARM) |
+|---|---|---|---|---|---|
+| Velocity MLP | 1.8× | 5.3× | 5.9× | 2.7× | 2.0× |
+| SONIC encoder | 1.3× | 6.9× | 5.0× | 2.4× | 2.0× |
+| SONIC decoder | 1.2× | 6.0× | 4.6× | 2.2× | 2.0× |
+| Largest output difference | 8e-6 | 5e-2 | 5e-2 | 5e-2 | 8e-2 |
+
+On every chip with bf16 instructions (Intel's AMX, Zen 4's AVX-512 BF16, Graviton4's SVE), **OpenVINO silently
+computes in bf16**: that explains the 5e-2 differences and most of the speed. On 16 Sapphire Rapids cores, SONIC's
+encoder drops from 9.4 ms to 1.1 ms per batch of 256. Without bf16 (Ice Lake) it stays exact and still wins 1.2–1.8×
+at batch 256; our desktop chip, with only AVX2, is the odd one out.
+
+We haven't yet run bf16 OpenVINO in closed loop. bf16 passed that test on the GPU ([Precision](#precision-bf16-yes-int8-no)),
+so it probably passes here too, but count falls before you deploy it. To keep fp32, set `INFERENCE_PRECISION_HINT`
+to `f32`.
+
+So: on a desktop CPU without bf16, keep ONNX Runtime; on a server CPU with bf16, OpenVINO is 2–8× faster (check
+falls). On Intel NPUs it is the only route, and there it would run the policy while the CPU does physics.
 
 ## Verdict
 
@@ -197,6 +217,6 @@ a Core Ultra machine; on a desktop CPU, keep ONNX Runtime.
 | int8 | only without a GPU, and it costs falls |
 | Action cache | synchronised crowds on the CPU only |
 | Policy LOD | only when the policy dominates the step |
-| OpenVINO on the CPU | no (0.4–1.3× ONNX Runtime); keep it for Intel NPUs |
+| OpenVINO on the CPU | AVX2 desktop: no (0.4–1.3×); bf16 server chips: 2–8.5×, check falls; Intel NPUs: the only route |
 
 [Next: Scaling to thousands →](05-scaling.md)

@@ -81,7 +81,7 @@ The short version of everything in [docs/](docs/). Each links to the measurement
 | | Chapter | What's in it |
 |---|---|---|
 | 1 | [Measuring](docs/01-measuring.md) | Real-time factor, fidelity metrics, negative controls, a benchmark harness that can't crash the machine |
-| 2 | [CPU MuJoCo](docs/02-cpu-mujoco.md) | Collision LOD, the hidden thread pool, ONNX Runtime thread contention, CPU vs GPU crossover, ray casts, compiler flags |
+| 2 | [CPU MuJoCo](docs/02-cpu-mujoco.md) | Collision LOD, the hidden thread pool, ONNX Runtime thread contention, CPU vs GPU crossover, ray casts, compiler flags, which cloud CPU |
 | 3 | [MuJoCo Warp](docs/03-mujoco-warp.md) | Solvers, iterations, contact buffers, the N² memory wall, sharded worlds, re-tiling, timesteps |
 | 4 | [Policy inference](docs/04-policy-inference.md) | GPU loop, IO binding on Warp's stream, precision, caching, encoder rate, latency tolerance, OpenVINO |
 | 5 | [Scaling to thousands](docs/05-scaling.md) | The whole journey from 0.03× to 4.95×, memory, start-up time, batched RL throughput |
