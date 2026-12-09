@@ -29,6 +29,25 @@ about what that does to fidelity and to cost.
 
 For interacting humanoid crowds: keep speeds ≤ 0.5 m/s, or train with neighbours.
 
+## Fine-tuning against shoves
+
+Same policy, same observations (it still can't see the others coming), fine-tuned 1 h on one GPU with an
+"intruder": a 35 kg capsule that walks into the robot at 0.3–1.5 m/s. G1s converging, fallen of 64 after 20 s:
+
+| Policy | 0.75 m/s | 1.0 m/s |
+|---|---|---|
+| Published, trained alone | 48 | 40 |
+| Plain fine-tune, same length (control) | 17 | 32 |
+| Fine-tuned against the intruder | **0** | **8** |
+
+<p align="center">
+  <img src="../media/contact_before_after.webp" alt="64 humanoids converge at 0.75 m/s: 48 fall with the published policy, 0 after fine-tuning against shoves" width="60%">
+</p>
+
+Top: the published policy. Bottom: the same policy after the intruder fine-tune. Fallen robots turn red.
+([Full-quality MP4](https://github.com/spinworks-tech/mujoco-scaling/releases/download/media-v1/contact_before_after_x.mp4).) It learned to take a hit and keep its feet, not to avoid
+the hit; avoiding needs neighbours in the observations.
+
 ## Limbs cause most falls
 
 In a 256-G1 crowd, full collision geometry gave 22 falls; feet + torso only gave 1. Most falls were arms and shins

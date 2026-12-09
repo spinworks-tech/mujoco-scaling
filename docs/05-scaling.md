@@ -58,6 +58,13 @@ faster**.
 Beyond ~2,000 robots the GPU is saturated and step time doubles with N. With contacts kept, the real-time point on this
 card is ~1,200 humanoids.
 
+<p align="center">
+  <img src="../media/crowd_16k.webp" alt="Camera pulls back from one humanoid to 16,384 humanoids, each on its own motion clip" width="100%">
+</p>
+
+16,384 humanoids, one robot per world, bf16 policy, 2 × 10 ms steps: 0.38× real time, 3.2 GB of GPU memory in
+this recording. ([Full-quality MP4](https://github.com/spinworks-tech/mujoco-scaling/releases/download/media-v1/crowd_16k_x.mp4).)
+
 Fidelity was flat across every size: 0.054–0.064 rad joint error, 5–8% of robots (4.7% at 16,384) terminated by the policy's own
 strict check (height or orientation off the reference), the same as the 256-robot reference.
 

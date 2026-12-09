@@ -47,6 +47,14 @@ Run the same 1,024-humanoid crowd twice on MuJoCo Warp and compare every robot's
 The statistics don't change (0.054 rad joint error and 34 terminations in both runs); individual robots do. That's
 why one crowd can run cleanly once and explode the next time with identical settings.
 
+<p align="center">
+  <img src="../media/run_twice.webp" alt="The same 64-humanoid MuJoCo Warp crowd run twice; run 2 drawn in orange where it drifts more than 1 cm" width="100%">
+</p>
+
+The same 64-humanoid crowd on MuJoCo Warp, run twice from bit-identical states. Run 2 is drawn in orange where it
+is more than 1 cm from run 1. Within 3 s all 64 are more than 1 mm apart; by 19 s one is 2.1 m away. Falls: 5 vs 4.
+([Full-quality MP4](https://github.com/spinworks-tech/mujoco-scaling/releases/download/media-v1/run_twice_x.mp4).)
+
 MuJoCo Warp 4.0.1 has a `Model.opt.deterministic` bitmask, but it doesn't help yet:
 
 | Mask | Cost (64 robots) | Bitwise? |
