@@ -96,6 +96,15 @@ batched call equals per-row calls before trusting it.
 A G1 velocity policy commanded at 0.25 m/s stood still (0.005 m/s): small commands fall in the zone its training
 treated as "stand". Measure achieved speed, not just falls.
 
+## A self-built libmujoco crashes in MjSpec
+
+Swapping a gcc-built `libmujoco.so` under the pip wheel's Python bindings loads fine, steps XML models fine, and
+segfaults the moment anything touches `MjSpec`. The wheel's bindings and library are linked against LLVM's libc++
+(statically); gcc uses libstdc++, whose `std::string` has a different layout, and the spec API passes C++ objects
+across that boundary. Rebuild the bindings with the same compiler, from the `mujoco-core` sdist on PyPI (it ships
+the generated sources the GitHub tree lacks). Building `specs.cc` with LTO needs ~6 GB of RAM in one job. And see
+[CPU MuJoCo](02-cpu-mujoco.md#compiling-mujoco-for-your-cpu-dont-bother) before deciding a rebuild is worth it.
+
 ## Benchmarks on a shared machine
 
 A package install running in the background inflated one set of our policy timings by 20–40%, with no sign of

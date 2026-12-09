@@ -134,4 +134,28 @@ For many independent environments (RL training), `mujoco.rollout` steps them in 
 
 `rollout` scales 2.6× on 4 threads; a GPU is 18–26× faster still (see [Scaling](05-scaling.md#batched-rl-throughput)).
 
+## Compiling MuJoCo for your CPU: don't bother
+
+The pip wheel targets plain AVX (no AVX2, no FMA). We rebuilt MuJoCo 4.0.1 from the same source with gcc 13 for a
+4-core AVX2 + FMA desktop CPU, three ways, and ran the same benchmarks interleaved, twice each:
+
+| Build | G1 `rollout`, 4 threads | 64 G1s in one scene, physics per control step | Same trajectory as the wheel? |
+|---|---|---|---|
+| **pip wheel** | **17.5k robot-steps/s** | **10.83 ms** | – |
+| gcc, MuJoCo's default flags | 16.5k (−6%) | 12.17 ms | bit for bit |
+| gcc, `-march=native` | 16.6k (−5%) | 12.33 ms | bit for bit |
+| gcc, `-march=native -ffp-contract=fast` | 16.8k (−4%) | 12.20 ms | no, differs from the first step |
+
+![MuJoCo builds compared](../figures/mujoco_builds.png)
+
+- **`-march=native` doesn't change the physics at all.** MuJoCo compiles its C engine as strict C11, and gcc never
+  fuses multiply-adds in ISO C mode; the FMA instructions it did emit are all in the C++ model compiler. The hot
+  loops (`mju_dot`, the Cholesky solves) are hand-written AVX intrinsics, identical in every build.
+- **Forcing FMA buys 1–2%** and changes every trajectory, so recorded results stop reproducing bit for bit.
+- **The compiler matters more than the instruction set**: every gcc build was 5–21% slower than the wheel (which
+  is built with clang). The CPU step is not limited by floating-point width, so the 18–26× GPU lead for batched
+  training is a data-layout gap, not an instruction gap.
+
+If you do rebuild, see the [libc++ pitfall](07-pitfalls.md#a-self-built-libmujoco-crashes-in-mjspec).
+
 [Next: MuJoCo Warp →](03-mujoco-warp.md)
