@@ -43,7 +43,7 @@ Run the same 1,024-humanoid crowd twice on MuJoCo Warp and compare every robot's
 | NablaEngine | **yes**, every run | 0 |
 | MuJoCo Warp, Newton, 1 robot per world | no, from the first frame | 572 of 1,024 |
 | MuJoCo Warp, CG, 32 per world (robots touching) | no | 1,024 of 1,024 |
-| CPU MuJoCo | yes, on the same CPU vendor and thread count ([below](#determinism-across-cpus)) | – |
+| CPU MuJoCo | yes on one machine; across Intel and AMD only with an OpenVINO fp32 policy ([below](#determinism-across-cpus)) | – |
 
 The statistics don't change (0.054 rad joint error and 34 terminations in both runs); individual robots do. That's
 why one crowd can run cleanly once and explode the next time with identical settings.
@@ -84,8 +84,18 @@ ONNX Runtime policy, 20 s) on five AWS CPUs and compared every frame with the Ic
 - Three Intel generations agree bit for bit. AMD and ARM differ from the first frame, so the cause is in the
   math kernels, not accumulated drift, and on ARM it changes the outcome (10 falls instead of 0).
 - The same Intel chip with more threads also differs: ONNX Runtime's sums are split differently.
-- **Rule: CPU results reproduce bit for bit only on the same CPU vendor with the same thread count.** Compare
-  across machines with a tolerance, and rerun fall-count checks on each new CPU.
+- The cause is the policy's maths library, not MuJoCo. The same crowd with the policy in OpenVINO fp32 is
+  bit-for-bit identical on all four x86 CPUs (Ice Lake, Sapphire Rapids, Granite Rapids, Zen 4):
+
+| Policy runtime | 3 Intel generations | + AMD Zen 4 | + Graviton4 (ARM) |
+|---|---|---|---|
+| ONNX Runtime fp32 | identical | differs from the first frame | differs |
+| **OpenVINO fp32** | identical | **identical** | differs |
+| OpenVINO bf16 | identical on the two AMX chips (Ice Lake has no bf16) | differs | differs |
+
+- **Rule: with ONNX Runtime, CPU results reproduce bit for bit only on the same vendor and thread count. With
+  OpenVINO fp32 they reproduce across Intel and AMD; ARM still differs.** Compare across machines with a
+  tolerance, and rerun fall-count checks on each new CPU.
 
 ## Which engine when
 

@@ -91,6 +91,7 @@ ONNX Runtime's CUDA provider **enables TF32 matmuls by default**. Actions then d
 | Change | Speed | Fidelity |
 |---|---|---|
 | **bf16 / fp16 policy on the GPU** (NablaMimic, 1,024) | **+4%** (CG worlds) to **+12%** (Newton worlds, where policy is 25% of the step) | unchanged: 0.056 rad, same terminations |
+| **bf16 policy on a bf16 CPU** (SONIC, 64, OpenVINO, [below](#bf16-on-the-cpu-passes-the-fall-test)) | policy 2–3× faster, run **+20–40%** | joint error +0–2%, falls 54 vs 52 of 640 |
 | int8 weights, dynamic quantisation, CPU (SONIC, 64) | policy 1.5–1.8× faster, run +21–35% | joint error +25–36%, **falls double** (5 → 10 of 64) |
 
 Precision of the actions themselves vs fp32: fp16 max |Δa| 7e-3, bf16 4.5e-2, and the robot doesn't notice. int8
@@ -195,12 +196,35 @@ computes in bf16**: that explains the 5e-2 differences and most of the speed. On
 encoder drops from 9.4 ms to 1.1 ms per batch of 256. Without bf16 (Ice Lake) it stays exact and still wins 1.2–1.8×
 at batch 256; our desktop chip, with only AVX2, is the odd one out.
 
-We haven't yet run bf16 OpenVINO in closed loop. bf16 passed that test on the GPU ([Precision](#precision-bf16-yes-int8-no)),
-so it probably passes here too, but count falls before you deploy it. To keep fp32, set `INFERENCE_PRECISION_HINT`
-to `f32`.
+### bf16 on the CPU passes the fall test
 
-So: on a desktop CPU without bf16, keep ONNX Runtime; on a server CPU with bf16, OpenVINO is 2–8× faster (check
-falls). On Intel NPUs it is the only route, and there it would run the policy while the CPU does physics.
+Faster is no use if robots fall, so we ran SONIC crowds in closed loop: 64 humanoids dancing mixed LAFAN1 clips,
+CPU physics, 20 s, five random seeds, on Granite Rapids (AMX) and Zen 4 (AVX-512 BF16). Three runtimes: ONNX Runtime
+fp32, OpenVINO's default (bf16 on these chips) and OpenVINO forced to fp32 as a control
+(`INFERENCE_PRECISION_HINT=f32`).
+
+![SONIC bf16 fall test](../figures/sonic_bf16_falls.png)
+
+| Runtime | Fallen, of 640 | Joint error | Policy ms/step (Intel / AMD) | Real-time factor (Intel / AMD) |
+|---|---|---|---|---|
+| ONNX Runtime fp32 | 52 | 0.141 rad | 7.5 / 5.5 | 1.16 / 1.23 |
+| **OpenVINO bf16** | **54** | 0.144 / 0.141 rad (+2% / 0%) | **2.4 / 2.9** | **1.65 / 1.47** |
+| OpenVINO fp32 | 44 | 0.140 rad | 6.1 / 5.2 | 1.26 / 1.24 |
+
+One seed alone swings a crowd between 2 and 10 falls, so 54 vs 52 is no difference. The fp32 control matters: once
+robots start bumping into each other, any change in the last digit gives different falls (in a walking crowd, bf16
+dropped 3, 3 and 0 robots on three chips while fp32 OpenVINO dropped 6 on all of them). Compare int8 on the same
+crowd: twice the falls for a smaller speed-up ([Precision](#precision-bf16-yes-int8-no)).
+
+![SONIC crowd speed by runtime](../figures/sonic_bf16_rtf.png)
+
+The 64-robot crowd gains 40% on Intel (AMX) and 20% on AMD; with bf16, physics becomes three quarters of the step.
+For a 0.2M-parameter velocity MLP there is nothing to gain in the loop: physics is ~7 ms per step and the policy
+0.2–0.4 ms with any runtime.
+
+So: on a desktop CPU without bf16, keep ONNX Runtime. On a server CPU with bf16, use OpenVINO's default for big
+policies: 2–3× cheaper per step (3.2× on AMX, 1.9× on Zen 4) with the same falls. On Intel NPUs it is the only route, and there it would run the
+policy while the CPU does physics.
 
 ## Verdict
 
@@ -211,7 +235,7 @@ falls). On Intel NPUs it is the only route, and there it would run the policy wh
 | Whole loop on the GPU | always, once physics is on the GPU |
 | IO binding on Warp's stream (ONNX) | yes |
 | `use_tf32=0` | always |
-| bf16 policy | yes, check falls |
+| bf16 policy | yes: same falls on the GPU and on bf16 CPUs |
 | Encoder every k-th step | CPU only |
 | Pipelining | small MLPs only, after testing |
 | int8 | only without a GPU, and it costs falls |
