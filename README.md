@@ -55,7 +55,8 @@ policy. ([Go1 version](media/go1_standard_vs_optimized.webp), full-quality MP4s 
 
 All 180 measured configurations, including the ones that didn't pay (caches, pipelining, int8, compiler flags,
 MJX, runs that ran out of memory), are on Hugging Face as a filterable leaderboard:
-**[spinworks-tech/mujoco-crowd-bench](https://huggingface.co/datasets/spinworks-tech/mujoco-crowd-bench)**. Each row
+**[interactive leaderboard](https://huggingface.co/spaces/spinworks-tech/mujoco-crowd-bench)** (raw data:
+[spinworks-tech/mujoco-crowd-bench](https://huggingface.co/datasets/spinworks-tech/mujoco-crowd-bench)). Each row
 has its speed, falls, tracking error and whether the robots could still touch each other, and passes or fails a
 fidelity gate against the standard setup.
 
